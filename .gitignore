@@ -7,6 +7,7 @@ xcuserdata/
 *.xcarchive/
 *.app/
 *.dSYM/
+/Config/LocalSigning.xcconfig
 
 # Swift Package Manager
 .build/

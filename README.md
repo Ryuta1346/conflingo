@@ -100,6 +100,17 @@ If you accidentally denied the permission, enable ConfLingo under System Setting
 
 ## Distribution
 
+### Local updates that preserve permissions
+
+For the installed Release app, use the same Apple Development signing identity and team across builds. Create the gitignored `Config/LocalSigning.xcconfig` in this checkout with the following settings. The certificate and its private key must be available in your keychain.
+
+```xcconfig
+DEVELOPMENT_TEAM = <your certificate team ID>
+CODE_SIGN_IDENTITY = Apple Development
+```
+
+Build using the Release command below. Check the authority and team with `codesign -dv --verbose=4 build/Build/Products/Release/ConfLingo.app`, then quit the installed app and replace it at the same path. macOS may request microphone and screen recording consent when you first switch identities.
+
 ### Option A: Share the source (recommended for developers with Xcode)
 
 Share the repository URL and have the recipient run the following. No Gatekeeper warning appears.
@@ -122,7 +133,7 @@ ditto -c -k --sequesterRsrc --keepParent \
   build/Build/Products/Release/ConfLingo.app dist/ConfLingo-1.0.zip
 ```
 
-Send the resulting `dist/ConfLingo-1.0.zip` via AirDrop. **Because the app is ad-hoc signed (not notarized), the recipient must bypass Gatekeeper on first launch**:
+Send the resulting `dist/ConfLingo-1.0.zip` via AirDrop. **With the default ad-hoc signature (no local signing configuration or notarization), the recipient must bypass Gatekeeper on first launch**:
 
 1. Unzip and double-click → "cannot be opened because the developer cannot be verified"
 2. System Settings > Privacy & Security > "Open Anyway"

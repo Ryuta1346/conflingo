@@ -100,6 +100,17 @@ tccutil reset Microphone com.gavrri.conflingo
 
 ## 配布
 
+### 許可を引き継ぐローカル更新
+
+このMacにインストールするRelease版には、同じチーム・同じ開発者のApple Development署名を使います。キーチェーンに有効な証明書と秘密鍵を用意し、このチェックアウトの `Config/LocalSigning.xcconfig` に次の2行を保存してください（Git管理外）。
+
+```xcconfig
+DEVELOPMENT_TEAM = <証明書のチームID>
+CODE_SIGN_IDENTITY = Apple Development
+```
+
+下記のReleaseビルドコマンドで作成し、`codesign -dv --verbose=4 build/Build/Products/Release/ConfLingo.app` のAuthorityとTeamIdentifierを確認してから、終了済みのアプリを同じインストール先で更新します。初回の署名切り替え時は、マイクや画面収録の許可を再度求められる場合があります。
+
 ### 方法A: ソース共有（Xcode を持つ開発者向け・推奨）
 
 リポジトリの URL を渡し、相手に以下を実行してもらう。Gatekeeper の警告は出ない。
@@ -122,7 +133,7 @@ ditto -c -k --sequesterRsrc --keepParent \
   build/Build/Products/Release/ConfLingo.app dist/ConfLingo-1.0.zip
 ```
 
-できた `dist/ConfLingo-1.0.zip` を AirDrop で送る。**アドホック署名（notarize なし）のため、受け取った側は初回起動時に Gatekeeper の解除が必要**:
+できた `dist/ConfLingo-1.0.zip` を AirDrop で送る。**既定のアドホック署名（ローカル署名設定なし・notarize なし）のため、受け取った側は初回起動時に Gatekeeper の解除が必要**:
 
 1. 展開してダブルクリック →「開発元を確認できないため開けません」
 2. システム設定 > プライバシーとセキュリティ > 「このまま開く」
