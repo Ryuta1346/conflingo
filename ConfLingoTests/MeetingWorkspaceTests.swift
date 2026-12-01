@@ -78,6 +78,30 @@ struct MeetingWorkspaceTests {
         #expect(!meeting.consentConfirmed)
     }
 
+    @Test(arguments: SessionMode.allCases, SpeechRecognitionMode.allCases)
+    func meetingPrioritizesLiveResultsForStandardRecognition(mode: SessionMode, recognitionMode: SpeechRecognitionMode) async {
+        let fixture = DualFixture()
+        let meeting = MeetingWorkspace(controller: fixture.controller())
+        meeting.consentConfirmed = true
+        meeting.mode = mode
+        meeting.recognitionMode = recognitionMode
+        let expectsFastResults = recognitionMode == .standard
+
+        await meeting.start()
+        #expect(fixture.microphone.fastResults == expectsFastResults)
+        #expect(fixture.system.fastResults == expectsFastResults)
+        await meeting.pause()
+
+        fixture.microphone.fastResults = !expectsFastResults
+        fixture.system.fastResults = !expectsFastResults
+        await meeting.start()
+        #expect(fixture.microphone.starts == 2)
+        #expect(fixture.system.starts == 2)
+        #expect(fixture.microphone.fastResults == expectsFastResults)
+        #expect(fixture.system.fastResults == expectsFastResults)
+        await meeting.end()
+    }
+
     @Test func pauseResumePreservesSessionAndEndDrainsFinals() async throws {
         let fixture = DualFixture()
         var now = 100.0

@@ -35,6 +35,53 @@ extension AppKitIntegrationTests {
             #expect(!text(host).contains("Second source."))
         }
 
+        @Test(arguments: AudioInputSelection.allCases)
+        func meetingDisplaysSuccessivePartialsBeforeFinals(selection: AudioInputSelection) async throws {
+            let suite = "meeting-live-partials-\(UUID())"
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let fixture = DualFixture()
+            let meeting = MeetingWorkspace(controller: fixture.controller(), insightClient: FakeInsightClient(), defaults: defaults)
+            meeting.consentConfirmed = true
+            meeting.inputSelection = selection
+            meeting.mode = .translation
+            let inputs: [(AudioOrigin, DualFakeSpeech, String)] = [
+                (.microphone, fixture.microphone, "マイクの字幕"), (.systemAudio, fixture.system, "System audio text")
+            ]
+            let activeInputs = inputs.filter { selection.origins.contains($0.0) }
+            let host = NSHostingView(rootView: MeetingTranscriptView(meeting: meeting, fontSize: 16))
+            let window = makeWindow(host, width: 620)
+            let releaseAccessibility = TestAccessibility.shared.enable()
+            defer { window.close(); releaseAccessibility() }
+            await meeting.start()
+            await layout(host)
+            let scroll = try transcriptScroll(in: host)
+
+            for revision in 1...2 {
+                for (_, speech, prefix) in activeInputs {
+                    try await speech.emit("\(prefix) \(revision)", time: 1, final: false)
+                }
+                for (_, _, prefix) in activeInputs {
+                    try await expectVisible("\(prefix) \(revision)", in: host, scroll: scroll)
+                }
+                #expect(meeting.store.finals.isEmpty)
+                #expect(meeting.translations.entries.isEmpty)
+            }
+            #expect(Set(meeting.store.partials.map(\.origin)) == selection.origins)
+
+            for (_, speech, prefix) in activeInputs {
+                try await speech.emit("\(prefix) final", time: 1)
+            }
+            for (_, _, prefix) in activeInputs {
+                try await expectVisible("\(prefix) final", in: host, scroll: scroll)
+                #expect(subtitleFrame(of: "\(prefix) 2", in: host) == nil)
+            }
+            #expect(meeting.store.partials.isEmpty)
+            #expect(Set(meeting.store.finals.map(\.origin)) == selection.origins)
+            #expect(meeting.store.finals.count == activeInputs.count)
+            await meeting.end()
+        }
+
         @Test func meetingEvidenceRemainsVisibleDuringUpdatesThenReturnsToLatest() async throws {
             let suite = "r5-2-layout-\(UUID())"
             let defaults = try #require(UserDefaults(suiteName: suite))
@@ -200,7 +247,7 @@ extension AppKitIntegrationTests {
                 let viewport = window.convertToScreen(scroll.contentView.convert(scroll.contentView.bounds, to: nil))
                 return viewport.intersects(frame)
             }
-            try #require(visible, "History row must remain visible: \(title). Available text: \(text(host))")
+            try #require(visible, "Subtitle must be visible: \(title). Available text: \(text(host))")
         }
 
         private func viewport(of scroll: NSScrollView) throws -> CGRect {

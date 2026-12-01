@@ -257,7 +257,8 @@ final class MeetingWorkspace {
         page = .live
         defer { isStarting = false }
         await controller.start(microphoneLocale: Locale(identifier: microphoneLocaleID),
-                               systemLocale: Locale(identifier: systemLocaleID), recognitionMode: recognitionMode,
+                               systemLocale: Locale(identifier: systemLocaleID),
+                               fastResults: recognitionMode == .standard, recognitionMode: recognitionMode,
                                contextKeywords: recognitionKeywords, selection: inputSelection)
     }
 
